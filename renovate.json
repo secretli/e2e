@@ -12,6 +12,12 @@
       "matchDatasources": ["npm"],
       "minimumReleaseAge": "1 day",
       "internalChecksFilter": "strict"
+    },
+    {
+      "description": "The stack runs the Postgres major version production runs (pscheid92/k8s, apps/secretli/cnpg-cluster.yaml), so a new major waits for approval on the dependency dashboard and moves together with production",
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
     }
   ]
 }
