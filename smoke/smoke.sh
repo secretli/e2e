@@ -61,21 +61,20 @@ trap 'kill $(jobs -p) 2> /dev/null || true; rm -rf "$work"' EXIT
 
 text="smoke $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 link="$("$CLI" share --server "$URL" -e 5m -q -t "$text")"
-[ "$("$CLI" open "$link" --yes 2> /dev/null)" = "$text" ] || fail "a shared secret does not open"
+[ "$("$CLI" receive "$link" --yes 2> /dev/null)" = "$text" ] || fail "a shared secret does not open"
 pass "a five-minute secret shares and opens"
 
 text="smoke handover $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-link="$("$CLI" share --server "$URL" -e 5m -q -t "$text")"
-"$CLI" send "$link" > "$work/code" 2> "$work/send.err" &
+"$CLI" share --code --server "$URL" -e 5m -t "$text" > "$work/code" 2> "$work/share.err" &
 sender=$!
 for _ in $(seq 1 100); do
   [ -s "$work/code" ] && break
   sleep 0.1
 done
 code="$(head -n 1 "$work/code")"
-[ -n "$code" ] || fail "send printed no code: $(cat "$work/send.err")"
+[ -n "$code" ] || fail "share --code printed no code: $(cat "$work/share.err")"
 [ "$("$CLI" receive "$code" --server "$URL" --yes 2> /dev/null)" = "$text" ] || fail "the code did not hand the secret over"
-wait "$sender" || fail "send did not finish: $(cat "$work/send.err")"
-pass "a link is handed over with a code"
+wait "$sender" || fail "share --code did not finish: $(cat "$work/share.err")"
+pass "a secret is handed over with a code"
 
 echo "smoke checks passed against $URL, secrets included"
