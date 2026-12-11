@@ -14,9 +14,9 @@ const CLI = process.env.SECRETLI_CLI ?? "";
 
 const CODE = /^\d{1,3}-[a-z]+-[a-z]+$/;
 
-/** `secretli send` in the background: the code it prints, and how it ends. */
-function startSend(link: string) {
-  const child = spawn(CLI, ["send", link]);
+/** `secretli share --code` in the background: the code it prints, and how it ends. */
+function startShareWithCode(args: string[]) {
+  const child = spawn(CLI, ["share", "--code", ...args]);
   let stdout = "";
   let stderr = "";
   child.stderr.on("data", (chunk) => {
@@ -29,7 +29,7 @@ function startSend(link: string) {
       const end = stdout.indexOf("\n");
       if (end >= 0) resolve(stdout.slice(0, end));
     });
-    exited.then((status) => reject(new Error(`send exited ${status} without a code: ${stderr}`)));
+    exited.then((status) => reject(new Error(`share --code exited ${status} without a code: ${stderr}`)));
   });
   return { code, exited, stderr: () => stderr, stop: () => child.kill() };
 }
@@ -44,23 +44,12 @@ async function reveal(page: Page, text: string) {
 test.describe("Command-line client", () => {
   test.skip(!CLI, "SECRETLI_CLI is not set");
 
-  test("a link made by the CLI opens in the browser, pasted and handed over with a code", async ({
+  test("a secret shared by the CLI opens in the browser, by link and with a code", async ({
     page,
     baseURL,
   }) => {
     const text = `from the cli ${Date.now()}`;
-    // Reusable, so that it opens twice: once pasted, once handed over.
-    const { stdout } = await run(CLI, [
-      "share",
-      "-t",
-      text,
-      "-e",
-      "5m",
-      "--reusable",
-      "-q",
-      "--server",
-      baseURL ?? "",
-    ]);
+    const { stdout } = await run(CLI, ["share", "-t", text, "-e", "5m", "-q", "--server", baseURL ?? ""]);
     const link = stdout.trim();
     expect(link).toContain("/s#");
 
@@ -69,8 +58,8 @@ test.describe("Command-line client", () => {
       await reveal(page, text);
     });
 
-    await test.step("handed over with secretli send", async () => {
-      const sender = startSend(link);
+    await test.step("handed over with secretli share --code", async () => {
+      const sender = startShareWithCode(["-t", text, "-e", "5m", "--server", baseURL ?? ""]);
       try {
         const code = await sender.code;
         expect(code).toMatch(CODE);
