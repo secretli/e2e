@@ -149,7 +149,10 @@ jobs:
           if [ -n "$CLI_REF" ]; then
             (cd _build/cli && retry go build -o "$RUNNER_TEMP/bin/secretli" ./cmd/secretli)
           else
-            retry env GOBIN="$RUNNER_TEMP/bin" go install github.com/secretli/cli/cmd/secretli@latest
+            # GitHub names the latest release: the proxy's @latest is cached
+            # and can still be the one before for a while after a release.
+            latest=$(retry curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/secretli/cli/releases/latest)
+            retry env GOBIN="$RUNNER_TEMP/bin" go install "github.com/secretli/cli/cmd/secretli@${latest##*/}"
           fi
           "$RUNNER_TEMP/bin/secretli" --version
 
