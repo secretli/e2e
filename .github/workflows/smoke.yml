@@ -113,3 +113,13 @@ jobs:
 
       - name: Smoke
         run: SECRETLI_CLI="$RUNNER_TEMP/bin/secretli" smoke/smoke.sh
+
+      # The web app does the encrypting: what the site serves has to be, file
+      # for file, what secretli/web built and signed.
+      - name: Install cosign
+        if: env.SMOKE_URL == 'https://secretli.app'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Web files
+        if: env.SMOKE_URL == 'https://secretli.app'
+        run: smoke/web-files.sh
