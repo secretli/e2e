@@ -104,9 +104,12 @@ jobs:
         env:
           GOTOOLCHAIN: auto
         run: |
-          # The module proxy now and then drops a download; try again.
+          # GitHub names the latest release: the module proxy's @latest is
+          # cached and can still be the one before for a while after a release.
+          # The proxy now and then drops a download, too; try again.
           for attempt in 1 2 3; do
-            GOBIN="$RUNNER_TEMP/bin" go install github.com/secretli/cli/cmd/secretli@latest && exit 0
+            latest=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/secretli/cli/releases/latest) &&
+              GOBIN="$RUNNER_TEMP/bin" go install "github.com/secretli/cli/cmd/secretli@${latest##*/}" && exit 0
             sleep $((attempt * 5))
           done
           exit 1
